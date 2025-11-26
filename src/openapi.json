@@ -1,0 +1,113 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "VdoCipher Proxy API",
+    "version": "1.0.0",
+    "description": "Secure server-side proxy for VdoCipher v3 (2025) with direct upload"
+  },
+  "servers": [{ "url": "https://cuddly-space-dollop-r95xw4pvg6phxv44-8000.app.github.dev/api" }],
+  "paths": {
+    "/health": { "get": { "summary": "Health check", "responses": { "200": { "description": "OK" } } } },
+    "/create-upload": {
+      "post": {
+        "summary": "Get S3 upload credentials",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "title": { "type": "string" }, "folderId": { "type": "string", "nullable": true } }, "required": ["title"] } } }
+        },
+        "responses": { "200": { "description": "Credentials", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateUploadResponse" } } } } }
+      }
+    },
+    "/upload": {
+      "post": {
+        "summary": "Server-side video upload (recommended)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string" },
+                  "file": { "type": "string", "format": "binary" }
+                },
+                "required": ["title", "file"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Success", "content": { "application/json": { "example": { "success": true, "videoId": "v_abc123" } } } }
+        }
+      }
+    },
+    "/playback-otp": {
+      "post": {
+        "summary": "Generate playback OTP",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "videoId": { "type": "string" }, "ttl": { "type": "integer" } }, "required": ["videoId"] } } }
+        },
+        "responses": { "200": { "description": "OTP", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PlaybackOTPResponse" } } } } }
+      }
+    },
+    "/videos": {
+      "get": {
+        "summary": "List videos",
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer" } },
+          { "name": "search", "in": "query", "schema": { "type": "string" } },
+          { "name": "folderId", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "List" } }
+      }
+    },
+    "/videos/{id}": {
+      "get": { "summary": "Get video", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Video" } } },
+      "patch": { "summary": "Update video", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "content": { "application/json": {} } }, "responses": { "200": { "description": "Updated" } } },
+      "delete": { "summary": "Delete video", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Deleted" } } }
+    },
+    "/videos/{id}/move": {
+      "post": {
+        "summary": "Move to folder (via update)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "folderId": { "type": "string", "nullable": true } } } } } },
+        "responses": { "200": { "description": "Moved" } }
+      }
+    },
+    "/search": {
+      "get": {
+        "summary": "Search videos",
+        "parameters": [{ "name": "q", "in": "query", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Results" } }
+      }
+    },
+    "/docs.json": { "get": { "summary": "OpenAPI spec", "responses": { "200": { "description": "This document" } } } }
+  },
+  "components": {
+    "schemas": {
+      "CreateUploadResponse": {
+        "type": "object",
+        "properties": {
+          "videoId": { "type": "string" },
+          "clientPayload": {
+            "type": "object",
+            "properties": {
+              "uploadLink": { "type": "string" },
+              "policy": { "type": "string" },
+              "key": { "type": "string" },
+              "x-amz-signature": { "type": "string" }
+            }
+          }
+        },
+        "required": ["videoId", "clientPayload"]
+      },
+      "PlaybackOTPResponse": {
+        "type": "object",
+        "properties": { "otp": { "type": "string" }, "playbackInfo": { "type": "string" } },
+        "required": ["otp", "playbackInfo"]
+      }
+    }
+  }
+}
